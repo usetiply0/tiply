@@ -1,0 +1,1 @@
+{"name":"@tiply/integer-codec","version":"1.0.0","private":true,"description":"Bounded, unsigned integer codecs for Solana buffer layouts, implemented in JavaScript.","main":"index.cjs"}
