@@ -19,6 +19,7 @@
     "@fontsource-variable/sora": "^5.3.1",
     "@pump-fun/pump-sdk": "^4.3.1",
     "@solana/web3.js": "^1.98.4",
+    "@wallet-standard/app": "^1.1.1",
     "bigint-buffer": "file:vendor/integer-codec",
     "bs58": "^6.0.0",
     "buffer": "^6.0.3",

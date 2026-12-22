@@ -1,4 +1,5 @@
-import {validMint,discovery,imageFor} from './discovery.ts'
+import {historyStore} from './history.ts'
+import {validMint,discovery,imageFor,metadataPath} from './discovery.ts'
 import express,{type Request,type Response,type NextFunction} from 'express'
 import cookieParser from 'cookie-parser'
 import helmet from 'helmet'
@@ -10,11 +11,11 @@ import {challenge,authenticate,saveProfile,openStore,hash,now,address,id,random,
 import {mainnet,prepare,submit,reconcile,walletView} from './chain.ts'
 import {validX} from '../src/model.ts'
 
-const env=process.env,port=Number(env.PORT||4173),host=env.HOST||'127.0.0.1',origin=new URL(env.APP_ORIGIN||'http://127.0.0.1:'+port).origin
+const env=process.env,railway=!!(env.RAILWAY_PROJECT_ID||env.RAILWAY_ENVIRONMENT_ID||env.RAILWAY_PUBLIC_DOMAIN),port=Number(env.PORT||4173),host=env.HOST||(railway?'0.0.0.0':'127.0.0.1'),origin=new URL(env.APP_ORIGIN||(env.RAILWAY_PUBLIC_DOMAIN?'https://'+env.RAILWAY_PUBLIC_DOMAIN:'')||'http://127.0.0.1:'+port).origin
 const secure=origin.startsWith('https://'),publicOrigin=env.PUBLIC_ORIGIN?new URL(env.PUBLIC_ORIGIN).origin:''
 if(publicOrigin&&(!publicOrigin.startsWith('https://')||/^(localhost|127\.|\[::1\])/.test(new URL(publicOrigin).hostname)))throw Error('PUBLIC_ORIGIN must point to a public HTTPS deployment.')
 if(!secure&&!['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname))throw Error('Use HTTPS for a public site.')
-const dataDir=resolve(env.DATA_DIR||'data'),media=join(dataDir,'media')
+const dataDir=resolve(env.DATA_DIR||(railway?'/data':'data')),media=join(dataDir,'media')
 mkdirSync(media,{recursive:true})
 const db=openStore(dataDir),app=express()
 const oauth=!!(env.X_CLIENT_ID&&env.X_CLIENT_SECRET),callback=origin+'/api/x/callback'
@@ -44,9 +45,10 @@ api.get('/feed',(_,res)=>{
  const events=db.prepare('SELECT * FROM ledger ORDER BY time DESC').all().map(e=>({...e,payments:JSON.parse(String(e.payments))}))
  res.json({profiles,tokens,events,mint,publishing:!!publicOrigin,oauth})
 })
-api.get('/discovery',async(_,res)=>res.json(await discovery()))
+const history=historyStore(db,metadataPath)
+api.get('/discovery',async(req,res)=>res.json(history.page(await discovery(),req.query)))
 api.get('/art/:mint',async(req,res)=>{
- const image=await imageFor(req.params.mint)
+ const image=await imageFor(req.params.mint,history.path(req.params.mint))
  if(!image){res.sendStatus(404);return}
  res.set('Cache-Control','public, max-age=300').redirect((req.query.gateway==='backup'?'https://ipfs.filebase.io/ipfs/':'https://pump.mypinata.cloud/ipfs/')+image)
 })

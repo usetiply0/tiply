@@ -20,8 +20,9 @@ export function cid(uri:unknown){
 }
 const metadata=new Map<string,string>()
 const images=new Map<string,{until:number;task:Promise<string|null>}>()
-export function imageFor(mint:string){
- const path=metadata.get(mint)
+export const metadataPath=(mint:string)=>metadata.get(mint)
+export function imageFor(mint:string,saved?:string){
+ const path=metadata.get(mint)??saved
  if(!path)return Promise.resolve(null)
  const cached=images.get(path)
  if(cached&&cached.until>Date.now())return cached.task

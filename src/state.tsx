@@ -1,11 +1,10 @@
 import {createContext,useContext,useEffect,useState,useRef,useCallback} from 'react'
-import {PublicKey,type VersionedTransaction} from '@solana/web3.js'
+import {PublicKey} from '@solana/web3.js'
 import bs58 from 'bs58'
 import type {Feed,WalletData} from './model'
 import {network} from './model'
-type Provider={isPhantom?:boolean;publicKey:PublicKey|null;connect:(config?:{onlyIfTrusted:boolean})=>Promise<{publicKey:PublicKey}>;disconnect:()=>Promise<void>;signMessage:(message:Uint8Array,format:'utf8')=>Promise<{signature:Uint8Array}>;signTransaction:(tx:VersionedTransaction)=>Promise<VersionedTransaction>;on:(e:string,cb:(k?:PublicKey)=>void)=>void;removeListener?:(e:string,cb:(k?:PublicKey)=>void)=>void}
-declare global {interface Window{phantom?:{solana?:Provider};solana?:Provider;solflare?:Provider}}
-export const providers=()=>({Phantom:window.phantom?.solana||(window.solana?.isPhantom?window.solana:undefined),Solflare:window.solflare})
+import {providers,type Provider} from './wallet'
+export {providers}
 export type Source=keyof ReturnType<typeof providers>
 export const isKey=(addr:string)=>{try{return new PublicKey(addr).toString()===addr&&PublicKey.isOnCurve(addr)&&addr!==PublicKey.default.toString()}catch{return false}}
 export async function api<T>(path:string,body?:unknown,signal?:AbortSignal):Promise<T>{
@@ -46,7 +45,7 @@ export function useData(){
  return()=>{active=false}
  },[wallet,revision])
  function reset(){
- serial.current++
+ serial.current++;setNotice("Wallet disconnected.")
  setWallet('');setProvider(undefined);setSource(undefined);setWalletData(undefined);setWalletError('');setConnectError('');setConnecting(false);localStorage.removeItem('tiply.provider')
  void api('logout',{}).catch(()=>setNotice('Sign-out request failed. Close this session before leaving a shared browser.'))
  }
@@ -55,13 +54,13 @@ export function useData(){
  const p=providers()[kind]
  if(!p){if(!trusted)setConnectError(kind+' was not detected in this browser.');return}
  const ticket=++serial.current
- setConnecting(true);setConnectError('')
+ setSource(kind);setConnecting(true);setConnectError('')
  try{
  const {publicKey}=await p.connect(trusted?{onlyIfTrusted:true}:undefined)
  if(ticket!==serial.current)return
- if(!publicKey||p.publicKey?.toBase58()!==publicKey.toBase58())throw Error('The wallet did not return a matching account.')
- setWallet(publicKey.toBase58());setProvider(p);setSource(kind);setWalletOpen(false);localStorage.setItem('tiply.provider',kind)
- }catch(e){if(!trusted)setConnectError(message(e))}
+ if(!publicKey||!isKey(publicKey.toBase58())||p.publicKey?.toBase58()!==publicKey.toBase58())throw Error('The wallet did not return a matching account.')
+ if(!trusted)setNotice(kind+' connected.');setWallet(publicKey.toBase58());setProvider(p);setSource(kind);setWalletOpen(false);localStorage.setItem('tiply.provider',kind)
+ }catch(e){if(ticket===serial.current){setSource(undefined);if(!trusted)setConnectError((e as {code?:number})?.code===4001||/reject|cancel|declin|denied/i.test(message(e))?'Connection declined. Choose a wallet to retry.':kind+' · '+message(e))}}
  finally{if(ticket===serial.current)setConnecting(false)}
  }
  useEffect(()=>{const source=localStorage.getItem('tiply.provider')
@@ -69,7 +68,7 @@ export function useData(){
  useEffect(()=>{
  if(!provider)return
  function change(key?:PublicKey){
- if(!key){reset();return}
+ if(!key||!isKey(key.toBase58())){reset();return}
  if(key.toBase58()===wallet)return
  setWalletData(undefined);setWalletError('');setWallet(key.toBase58());setWalletOpen(false)
  void api('logout',{}).catch(()=>{});setNotice('Account changed. Verify this wallet before making changes.')

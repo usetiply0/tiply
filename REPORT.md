@@ -1,3 +1,22 @@
+# Explore and wallet update
+
+Updated src/App.tsx, src/Explore.tsx, src/discovery.css, src/discovery.ts, src/state.tsx, src/Transaction.tsx, server/discovery.ts, server/index.ts, package.json, package-lock.json, README.md and REPORT.md. Added src/wallet.ts, server/history.ts, tests/ux.test.ts and qa/browser.mjs. Rebuilt dist.
+
+## Local verification
+
+* npm run check, npm run lint, npm test (15 passed) and npm run build passed.
+* Chrome checked Explore and the connected dialog at 360, 390, 430, 768, 1366 and 1920 pixels. No horizontal document overflow occurred. The browser checked default Live, all windows, newest-first order, distinct mints, a direct Pump.fun link, mint search, 12-second polling, empty results and a forced API outage. Load more expanded 12 to 22 launches. Tests also covered older timestamp boundaries and the 96-result limit.
+* The original integration used injected providers. Browser tests exercised simulated Phantom via Wallet Standard, injected Solflare, missing wallets, rejection, connection, account changes, full-address copy and disconnect. No signing or submission was requested. The test blocked the balance endpoint. Unit tests covered wrong network, genesis and account. No real extension approvals or funded transaction tests were performed.
+* To repeat browser checks, run npm ci, npm run build, install playwright-core@1.66.1 with npm install --no-save --package-lock=false, start the server with PORT=4182, and run node qa/browser.mjs with Chrome installed. Real RPC availability and the number of recent launches vary.
+
+## Boundaries
+
+Live means the previous two minutes. Confirmed mainnet transaction block times determine age. RPC samples were partial. History accumulates on demand and may have gaps. Some third-party artwork is unavailable. Wallet Standard exposes supported chains and may omit the active network. TIPLY checks reported networks when available, requires account mainnet support for Standard, targets solana:mainnet explicitly and verifies RPC genesis. Legacy wallets without network information cannot prepare transactions. Railway volume persistence requires a mounted /data volume. No deployment or production storage changes were made.
+
+---
+
+## Earlier release notes
+
 # TIPLY implementation and QA
 
 The eight public destinations, wallet profile editor, creator and token detail paths, global search, status and activity dialogs use a shared React interface. The supplied artwork and X link are local brand settings. The later screenshot informed the lime accent, two-line headline, type hierarchy, mint status bar, compact controls and sidebar spacing. The homepage retains the reference carousel and route map. Editorial subjects are not listed as customers.

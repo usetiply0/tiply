@@ -39,3 +39,10 @@
 }
 @media(max-width:380px){.byline,.byline code{font-size:10px}.sync span{margin-left:0}}
 .noArt{display:grid;text-align:center;gap:6px}.noArt b{color:#989898;font-size:clamp(24px,2.4vw,36px);letter-spacing:-.05em}.noArt small{font-size:11px;color:#808080}
+
+.discovery .more{text-align:center;margin:28px auto}
+.discovery .micro{margin:0 0 16px}
+.skeleton{background:linear-gradient(105deg,#131313 30%,#222 50%,#131313 70%);background-size:220% 100%}
+@media(prefers-reduced-motion:no-preference){.skeleton{animation:scan 1.6s infinite linear}}
+@keyframes scan{to{background-position:-220% 0}}
+@media(max-width:900px){.discoverTools .switch button{padding-inline:9px;min-width:0;font-size:12px}}

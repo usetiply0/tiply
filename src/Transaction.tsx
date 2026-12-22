@@ -1,3 +1,4 @@
+import {requireMainnet} from './wallet'
 import {useState,useEffect,useRef} from 'react'
 import {Keypair,VersionedTransaction,TransactionMessage,ComputeBudgetProgram,SystemInstruction,SystemProgram} from '@solana/web3.js'
 import {Buffer} from 'buffer'
@@ -51,9 +52,13 @@ export function Sign({input,destination,onDone,label='Preview transaction'}:{inp
  },4500)
  return()=>{active=false;clearTimeout(timer)}
  },[result,attempt])
+ async function checkNetwork(){
+ const {genesis}=await api<{genesis:string}>('network')
+ requireMainnet(provider,wallet,genesis)
+ }
  async function prepare(){
  try{
- setError('');show(undefined);setBusy('Verify wallet ownership…');await verify()
+ setError('');show(undefined);setBusy('Checking mainnet…');await checkNetwork();setBusy('Verify wallet ownership…');await verify();await checkNetwork()
  setBusy('Simulating on Solana…')
  const k=input.kind==='launch'?Keypair.generate():undefined
  const p=await api<Prepared>('prepare',k?{...input,mint:k.publicKey.toBase58()}:input)
@@ -67,6 +72,7 @@ export function Sign({input,destination,onDone,label='Preview transaction'}:{inp
  let submitted=false
  try{
  if(provider.publicKey?.toBase58()!==wallet)throw Error('Wallet changed. Prepare again.')
+ await checkNetwork()
  const tx=inspectPreview(preview,input,wallet,mint.current,destination)
  setBusy('Waiting for your wallet…')
  const signed=await provider.signTransaction(tx)

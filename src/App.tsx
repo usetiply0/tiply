@@ -1,3 +1,4 @@
+import {registry} from './wallet'
 import {useState,useEffect,type MouseEvent} from 'react'
 import {House,Compass,Vault,Send,ChartNoAxesCombined,Rocket,Route,BookOpen,ChevronLeft,ChevronRight,Search,Bell,Menu,Plus,Wallet,ArrowUpRight,RefreshCw,LogOut,UserRound,Check,X} from 'lucide-react'
 import {Data,useData,useApp,goto,providers,type Source} from './state'
@@ -17,14 +18,20 @@ function Status(){
  </div>
 }
 function WalletModal(){
+ const [,refreshList]=useState(0)
+ useEffect(()=>{
+ const refresh=()=>refreshList(n=>n+1)
+ const add=registry.on('register',refresh),remove=registry.on('unregister',refresh)
+ return ()=>{add();remove()}
+ },[])
  const {setWalletOpen,wallet,connect,connecting,connectError,disconnect,source,walletData,walletError,refresh}=useApp()
  return <Dialog title={wallet?'Your wallet':'Connect Solana'} close={()=>setWalletOpen(false)}>
- {wallet?<><div className="inset"><div className="eyebrow">{source} · Solana mainnet</div><CopyKey value={wallet} full/>{walletError?<ErrorBox text={walletError} retry={refresh}/>:walletData?<h2>{sol(walletData.balance)}</h2>:<Loading/>}</div>
+ {wallet?<><div className="inset"><div className="eyebrow">Connected · {source}</div><CopyKey value={wallet}/>{walletError?<ErrorBox text={walletError} retry={refresh}/>:walletData?<h2>{sol(walletData.balance)}</h2>:<Loading/>}</div>
  <a className="btn" href="/profile"><UserRound/>Creator profile</a><a className="btn" href="/vaults"><Vault/>Vault &amp; history</a><button onClick={disconnect}><LogOut/>Disconnect</button></>:<>
- <p>Choose a wallet to view your balance and prepare a launch on Solana mainnet.</p>
- {(['Phantom','Solflare'] as Source[]).map(kind=>providers()[kind]?<button className="provider" disabled={connecting} key={kind} onClick={()=>connect(kind)}><Wallet/>{kind}<ChevronRight/></button>:<External key={kind} href={kind==='Phantom'?'https://phantom.com/download':'https://www.solflare.com/download/'} className="btn provider"><Wallet/>Get {kind}<ArrowUpRight/></External>)}
+ <p>{connecting?'Connecting…':'Disconnected · Choose a Solana wallet.'} Connecting requires no signature.</p>
+ {(['Phantom','Solflare'] as Source[]).map(kind=>providers()[kind]?<button className="provider" disabled={connecting} key={kind} onClick={()=>connect(kind)}><Wallet/>{kind}<small>{connecting&&kind===source?'Connecting…':'Detected'}</small><ChevronRight/></button>:<External key={kind} href={kind==='Phantom'?'https://phantom.com/download':'https://www.solflare.com/download/'} className="btn provider"><Wallet/>Get {kind}<ArrowUpRight/></External>)}
  {!Object.values(providers()).some(Boolean)&&<p className="micro">No supported wallet detected. Install a wallet or open TIPLY in its browser, then refresh.</p>}
- {connecting&&<Loading/>}{connectError&&<ErrorBox text={connectError}/>}<small>TIPLY never asks for a seed phrase or private key.</small></>}
+ {connecting&&<p role="status">Waiting for {source} approval…</p>}{connectError&&<ErrorBox text={connectError}/>}<small>TIPLY never asks for a seed phrase or private key.</small></>}
  </Dialog>
 }
 function SearchModal(){const [q,set]=useState(''),{setOverlay}=useApp()
@@ -36,7 +43,7 @@ function Activity(){
  return <Dialog title="Activity" close={()=>setOverlay('')}>{error?<ErrorBox text={error} retry={refresh}/>:!feed?<Loading/>:feed.events.length?feed.events.slice(0,30).map(e=><Pair name={e.kind+' · '+when(e.time)} key={e.signature}><Evidence signature={e.signature}/></Pair>):<Empty icon={Bell} title="No activity yet" desc="Finalized launches, rewards and transfers will appear here."/>}<a className="btn" href="/vaults">View wallet history <ChevronRight/></a></Dialog>
 }
 function Layout(){
- const {wallet,walletOpen,setWalletOpen,overlay,setOverlay,path,notice,feed,source}=useApp()
+ const {wallet,connecting,walletOpen,setWalletOpen,overlay,setOverlay,path,notice,feed,source}=useApp()
  const [narrow,collapse]=useState(localStorage.getItem('tiply.collapse')==='yes'),[drawer,open]=useState(false)
  const route=path.split('?')[0],matched=links.find(([url])=>url===route)
  const Page=matched?.[3]||(route.startsWith('/token/')?Detail:route.startsWith('/creator/')?Creator:route==='/profile'?Profile:null)
@@ -49,7 +56,7 @@ function Layout(){
  if(!anchor||anchor.target||anchor.origin!==location.origin||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||anchor.hash)return
  e.preventDefault();open(false);goto(anchor.pathname+anchor.search)
  }
- const account=wallet?compact(wallet):'Connect Solana'
+ const account=wallet?compact(wallet):connecting?'Connecting…':'Connect Solana'
  return <div className={'shell'+(narrow?' slim':'')+(drawer?' drawer':'')+(feed?.mint?' hasmint':'')} onClick={follow}>
  <div className="mintbar"><span className="eyebrow">TIPLY CA</span>{feed?.mint?<><CopyKey full value={feed.mint}/><External href={'https://solscan.io/token/'+feed.mint}>Solscan ↗</External></>:<span>Official contract address coming soon</span>}</div>
  {drawer&&<button className="scrim" aria-label="Dismiss navigation" onClick={()=>{open(false);setOverlay('')}}/>}
