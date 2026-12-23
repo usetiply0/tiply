@@ -63,14 +63,8 @@ function Layout(){
  e.preventDefault();open(false);goto(anchor.pathname+anchor.search)
  }
  const account=wallet?compact(wallet):connecting?'Connecting…':'Connect Solana'
- return <div className={'shell'+(narrow?' slim':'')+(drawer?' drawer':'')+' hasmint'} onClick={follow}>
- <div className="mintbar">
-  <span className="eyebrow">TIPLY CA · TEST</span>
-  <CopyKey full value="So11111111111111111111111111111111111111112"/>
-  <External href="https://pump.fun/coin/So11111111111111111111111111111111111111112">
-   View on Pump.fun ↗
-  </External>
- </div>
+ return <div className={'shell'+(narrow?' slim':'')+(drawer?' drawer':'')+(feed?.mint?' hasmint':'')} onClick={follow}>
+ <div className="mintbar"><span className="eyebrow">TIPLY CA</span>{feed?.mint?<><CopyKey full value={feed.mint}/><External href={'https://pump.fun/coin/'+feed.mint}>View on Pump.fun ↗</External></>:<span>Official contract address coming soon</span>}</div>
  {drawer&&<button className="scrim" aria-label="Dismiss navigation" onClick={()=>{open(false);setOverlay('')}}/>}
  <aside className="rail"><div className="brandrow"><a href="/" className="brand" aria-label="TIPLY home"><Logo/><b>tiply<span>.</span></b></a><button className="icon collapse" aria-label={narrow?'Expand sidebar':'Collapse sidebar'} onClick={()=>{collapse(!narrow);localStorage.setItem('tiply.collapse',narrow?'no':'yes')}}>{narrow?<ChevronRight/>:<ChevronLeft/>}</button><button className="icon mobile" aria-label="Close navigation" onClick={()=>open(false)}><X/></button></div>
  <nav><div className="eyebrow menutitle">Menu</div>{links.map(([url,label,Icon])=><a href={url} title={label} aria-label={label} key={url} aria-current={url===route?'page':undefined}><Icon/><span>{label}</span></a>)}<a className="phoneX" href={social} target="_blank" rel="noreferrer"><Xmark/><span>@usetiply01</span></a></nav>
