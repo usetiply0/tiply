@@ -1,4 +1,4 @@
-```tsx
+
 import {registry} from './wallet'
 import {useState,useEffect,type MouseEvent} from 'react'
 import {House,Compass,Vault,Send,ChartNoAxesCombined,Rocket,Route,BookOpen,ChevronLeft,ChevronRight,Search,Bell,Menu,Plus,Wallet,ArrowUpRight,RefreshCw,LogOut,UserRound,Check,X} from 'lucide-react'
@@ -83,4 +83,3 @@ function Layout(){
 }
 
 export function App(){const state=useData();return <Data.Provider value={state}><Layout/></Data.Provider>}
-```
