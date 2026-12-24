@@ -2,12 +2,12 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {ArrowUpRight, Check,Copy,Radio,RefreshCw,Wallet,X,LoaderCircle,type LucideIcon} from 'lucide-react'
 import {compact} from './model'
 import {useApp} from './state'
-export const social='https://x.com/usetiply01'
+export const social='https://x.com/usetiply1'
 export const tx=(signature:string)=>'https://solscan.io/tx/'+signature
 export const when=(time:number)=>new Date(time).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})
 export function Logo(){return <span className="logo"><img alt="" src="/tiply.png"/></span>}
 export function Xmark(){return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M18.9 2H22l-7.4 8.5L23.3 22h-6.8L11.1 15 5 22H1.8l7.8-8.9L1.2 2h7l4.9 6.4L18.9 2Zm-1.1 18h1.9L7.1 3.9H5.2L17.8 20Z"/></svg>}
-export function External({href,children,className='',title}:{href:string;children:ReactNode;className?:string;title?:string}){return <a className={className} href={href} target="_blank" rel="noreferrer" title={title} aria-label={title}>{children}</a>}
+export function External({href,children,className='',title}:{href:string;children:ReactNode;className?:string;title?:string}){return <a className={className} href={href} target="_blank" rel={href===social?"noopener noreferrer":"noreferrer"} title={title} aria-label={title}>{children}</a>}
 export function CopyKey({value,full=false}:{value:string;full?:boolean}){
  const [copied,set]=useState(false),{setNotice}=useApp()
  return <button type="button" className="copy" aria-label={"Copy "+value} title={'Copy '+value} onClick={async()=>{try{await navigator.clipboard.writeText(value);set(true);setTimeout(()=>set(false),1500)}catch{setNotice('Select the address to copy it manually.')}}}><code>{full?value:compact(value)}</code>{copied?<Check size={15}/>:<Copy size={15}/>}</button>
