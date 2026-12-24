@@ -24,7 +24,10 @@ function Voices(){
 function Flow({latest}:{latest?:Entry}){
  return <section className="panel flow"><Heading title="Value, routed visibly" label="Live tip flow"><a href="/routes" className="tag">Routes <ArrowUpRight/></a></Heading>
  <div className="map">
- <svg viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true">{['M66 51 H113 Q145 51 155 91 T198 130','M66 209 H113 Q145 209 155 169 T198 130','M202 130 Q235 130 245 91 T287 51 H334','M202 130 Q235 130 245 169 T287 209 H334'].map(p=><path key={p} d={p}/>)}</svg>
+ <svg viewBox="0 0 200 160" preserveAspectRatio="none" aria-hidden="true">
+ {['M0 0 V32 Q0 48 20 56 L100 80','M100 80 L180 56 Q200 48 200 32 V0','M0 160 V128 Q0 112 20 104 L100 80','M100 80 L180 104 Q200 112 200 128 V160'].map(d=>
+ <g key={d}><path d={d}/><path className="pulse" pathLength="100" d={d}/></g>)}
+ </svg>
  <div className="hub"><Logo/></div>
  {([['Token','Trading fees',DollarSign],['Creator','Destination',AtSign],['Market','Rewards',ChartNoAxesCombined],['Receipt','Onchain proof',ReceiptText]] as const).map(([t,s,I])=><div key={t} className="endpoint"><span><I/></span><div><b>{t}</b><small>{s}</small></div></div>)}
  </div><div className="flowfoot"><i className={'dot'+(latest?' green':'')}/>{latest?sol(latest.amount)+' sent':'Tip receipts'}<small>{latest?when(latest.time):<a href="/tips">View tips ↗</a>}</small></div></section>
