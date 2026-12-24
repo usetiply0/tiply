@@ -34,18 +34,45 @@
 .marks button[aria-pressed=true]:before,.marks button:hover:before{background:#f4f4f4}
 .flowfoot{color:#eee;font-size:13px}
 .flowfoot small{font-size:12px}
-.map{min-height:274px;position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;align-content:space-between;flex:1;padding:6px 21px;gap:40px;background:radial-gradient(circle at center,#ffffff14 .8px,transparent 1px) center/15px 15px}
-.map>svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#545454;stroke-dasharray:4 5;stroke-width:1.2}
-.hub,.hub:before,.hub:after{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center}
-.hub{box-shadow:0 0 0 9px #ffffff06,0 0 0 10px #252525}
-.hub:before,.hub:after{content:'';width:112px;height:112px;border:1px solid #252525;z-index:-1}
-.hub:after{width:157px;height:157px;border-color:#1c1c1c}
-.hub .logo{width:60px;height:60px}
-.endpoint{position:relative;display:flex;align-items:center;gap:9px;align-self:center;justify-self:start;border:1px solid #242424;background:#0e0e0e;border-radius:14px;padding:10px;min-width:119px}
-.endpoint:nth-child(even){justify-self:end}
-.endpoint>span{display:grid;place-items:center;background:#1b1b1b;flex:none;border-radius:10px;width:32px;height:32px}
-.endpoint b,.endpoint small{display:block;font-size:13px}
-.endpoint small{font-size:11px}
+.flow{container-type:inline-size}
+.flow .map{
+ --node:clamp(132px,34cqw,158px);--inset:clamp(12px,5cqw,48px);
+ --port:calc(var(--inset) + var(--node)/2);
+ min-height:282px;position:relative;display:grid;flex:1;
+ grid-template-columns:repeat(2,var(--node));grid-template-rows:62px 62px;
+ place-content:space-between;padding:18px var(--inset);gap:0;
+ background:radial-gradient(circle,#ffffff12 .8px,transparent 1px) center/16px 16px
+}
+.flow .map>svg{position:absolute;left:var(--port);top:78px;width:calc(100% - 2 * var(--port));height:calc(100% - 156px);overflow:visible;fill:none}
+.flow .map>svg path{stroke:#505746;stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.flow .map .pulse{stroke:var(--lime);stroke-width:2;stroke-dasharray:6 94;opacity:.9;animation:tiply-route 4s linear infinite}
+.flow .map g:nth-child(even) .pulse{animation-delay:-2s}
+.flow .map g:nth-child(3) .pulse{animation-delay:-1s}
+.flow .map g:nth-child(4) .pulse{animation-delay:-3s}
+@keyframes tiply-route{to{stroke-dashoffset:-100}}
+@media(prefers-reduced-motion:reduce){.flow .map .pulse{display:none}}
+.flow .hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;padding:7px;background:#161814;border:1px solid #494f40;box-shadow:0 0 0 6px #10110f,0 0 0 7px #30322c}
+.flow .hub .logo{width:clamp(66px,17cqw,82px);height:auto;aspect-ratio:1}
+.flow .hub img{transform:scale(1.34) translateX(1%)}
+.flow .endpoint{position:relative;display:flex;align-items:center;gap:9px;padding:9px;min-width:0;border:1px solid #30312e;border-radius:12px;background:#141513;transition:border-color .2s,background .2s}
+.flow .endpoint:after{content:'';position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);width:7px;height:7px;border-radius:50%;background:var(--lime);border:1px solid #171915;box-shadow:0 0 0 2px #30342a}
+.flow .endpoint:nth-last-child(-n+2):after{top:-4px;bottom:auto}
+.flow .endpoint>span{display:grid;place-items:center;background:#20231b;border:1px solid #303627;flex:none;border-radius:9px;width:33px;height:33px}
+.flow .endpoint svg{width:18px;height:18px}
+.flow .endpoint b,.flow .endpoint small{display:block;line-height:1.4;font-size:14px}
+.flow .endpoint small{margin-top:2px;font-size:12px;color:#b1b3ad}
+@media(hover:hover){.flow .endpoint:hover{border-color:#717f56;background:#191b16}}
+@container (max-width:420px){
+ .flow .endpoint{gap:7px;padding:7px}
+ .flow .endpoint b{font-size:13px}
+ .flow .endpoint small{font-size:11px}
+ .flow .endpoint>span{width:29px;height:31px}
+}
+@container (max-width:305px){
+ .flow .map{--node:44cqw;--inset:3cqw;grid-template-rows:84px 84px;min-height:320px}
+ .flow .map>svg{top:100px;height:calc(100% - 200px)}
+ .flow .endpoint{flex-direction:column;justify-content:center;text-align:center;gap:3px}
+}
 .metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 .metric{padding:20px;display:flex;flex-direction:column;justify-content:flex-start;min-height:139px}
 .metric strong{display:block;margin-top:24px;font:600 clamp(23px,2vw,31px)/1.2 var(--head);letter-spacing:-.035em;overflow-wrap:anywhere}
