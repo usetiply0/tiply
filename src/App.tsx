@@ -1,3 +1,4 @@
+
 import {registry} from './wallet'
 import {useState,useEffect,type MouseEvent} from 'react'
 import {House,Compass,Vault,Send,ChartNoAxesCombined,Rocket,Route,BookOpen,ChevronLeft,ChevronRight,Search,Bell,Menu,Plus,Wallet,ArrowUpRight,RefreshCw,LogOut,UserRound,Check,X} from 'lucide-react'
@@ -8,6 +9,10 @@ import {Home} from './Home'
 import {Explore,Tips,Analytics,Routes,Detail,Creator,Results} from './Markets'
 import {Launch,Vaults,Profile} from './Actions'
 import {Docs} from './Docs'
+
+// Add your official TIPLY coin mint here after launch.
+// The Pump.fun link will be generated automatically.
+const TIPLY_OFFICIAL_MINT = ''
 
 const links=[['/','Home',House,Home],['/explore','Explore',Compass,Explore],['/vaults','Creator vaults',Vault,Vaults],['/tips','Tips',Send,Tips],['/analytics','Analytics',ChartNoAxesCombined,Analytics],['/launch','Launch',Rocket,Launch],['/routes','Routes',Route,Routes],['/docs','Docs',BookOpen,Docs]] as const
 
@@ -49,7 +54,7 @@ function Activity(){
 }
 
 function Layout(){
- const {wallet,connecting,walletOpen,setWalletOpen,overlay,setOverlay,path,notice,feed,source}=useApp()
+ const {wallet,connecting,walletOpen,setWalletOpen,overlay,setOverlay,path,notice,source}=useApp()
  const [narrow,collapse]=useState(localStorage.getItem('tiply.collapse')==='yes'),[drawer,open]=useState(false)
  const route=path.split('?')[0],matched=links.find(([url])=>url===route)
  const Page=matched?.[3]||(route.startsWith('/token/')?Detail:route.startsWith('/creator/')?Creator:route==='/profile'?Profile:null)
@@ -63,8 +68,23 @@ function Layout(){
  e.preventDefault();open(false);goto(anchor.pathname+anchor.search)
  }
  const account=wallet?compact(wallet):connecting?'Connecting…':'Connect Solana'
- return <div className={'shell'+(narrow?' slim':'')+(drawer?' drawer':'')+(feed?.mint?' hasmint':'')} onClick={follow}>
- <div className="mintbar"><span className="eyebrow">TIPLY CA</span>{feed?.mint?<><CopyKey full value={feed.mint}/><External href={'https://pump.fun/coin/'+feed.mint}>View on Pump.fun ↗</External></>:<span>Comming Soon</span>}</div>
+
+ return <div className={'shell'+(narrow?' slim':'')+(drawer?' drawer':'')+(TIPLY_OFFICIAL_MINT?' hasmint':'')} onClick={follow}>
+
+ <div className="mintbar">
+  <span className="eyebrow">TIPLY CA</span>
+  {TIPLY_OFFICIAL_MINT ? (
+   <>
+    <CopyKey full value={TIPLY_OFFICIAL_MINT}/>
+    <External href={`https://pump.fun/coin/${TIPLY_OFFICIAL_MINT}`}>
+     View on Pump.fun ↗
+    </External>
+   </>
+  ) : (
+   <span>Coming Soon</span>
+  )}
+ </div>
+
  {drawer&&<button className="scrim" aria-label="Dismiss navigation" onClick={()=>{open(false);setOverlay('')}}/>}
  <aside className="rail"><div className="brandrow"><a href="/" className="brand" aria-label="TIPLY home"><Logo/><b>tiply<span>.</span></b></a><button className="icon collapse" aria-label={narrow?'Expand sidebar':'Collapse sidebar'} onClick={()=>{collapse(!narrow);localStorage.setItem('tiply.collapse',narrow?'no':'yes')}}>{narrow?<ChevronRight/>:<ChevronLeft/>}</button><button className="icon mobile" aria-label="Close navigation" onClick={()=>open(false)}><X/></button></div>
  <nav><div className="eyebrow menutitle">Menu</div>{links.map(([url,label,Icon])=><a href={url} title={label} aria-label={label} key={url} aria-current={url===route?'page':undefined}><Icon/><span>{label}</span></a>)}<a className="phoneX" href={social} target="_blank" rel="noreferrer"><Xmark/><span>@usetiply01</span></a></nav>
