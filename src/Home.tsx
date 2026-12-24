@@ -1,3 +1,4 @@
+import {demoMetrics} from './demoMetrics'
 import {useEffect,useState} from 'react'
 import {ArrowLeft,ArrowRight,ArrowUpRight,AtSign,Coins,Wallet,Route,ShieldCheck,Radio,DollarSign,ChartNoAxesCombined,ReceiptText,Pause,Play,UsersRound} from 'lucide-react'
 import {useApp} from './state'
@@ -26,7 +27,7 @@ function Flow({latest}:{latest?:Entry}){
  <svg viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true">{['M66 51 H113 Q145 51 155 91 T198 130','M66 209 H113 Q145 209 155 169 T198 130','M202 130 Q235 130 245 91 T287 51 H334','M202 130 Q235 130 245 169 T287 209 H334'].map(p=><path key={p} d={p}/>)}</svg>
  <div className="hub"><Logo/></div>
  {([['Token','Trading fees',DollarSign],['Creator','Destination',AtSign],['Market','Rewards',ChartNoAxesCombined],['Receipt','Onchain proof',ReceiptText]] as const).map(([t,s,I])=><div key={t} className="endpoint"><span><I/></span><div><b>{t}</b><small>{s}</small></div></div>)}
- </div><div className="flowfoot"><i className={'dot'+(latest?' green':'')}/>{latest?sol(latest.amount)+' sent':'No tips routed yet'}<small>{latest?when(latest.time):'Awaiting first route'}</small></div></section>
+ </div><div className="flowfoot"><i className={'dot'+(latest?' green':'')}/>{latest?sol(latest.amount)+' sent':'Tip receipts'}<small>{latest?when(latest.time):<a href="/tips">View tips ↗</a>}</small></div></section>
 }
 export const steps=[
  ['Choose a creator','Select an X handle and confirm where its owner receives SOL.','Creator','X identity',AtSign],
@@ -46,15 +47,23 @@ function Walkthrough(){
 }
 export function Home(){
  const {feed,error,refresh}=useApp(),tokens=feed?.tokens||[],events=feed?.events||[],tips=events.filter(e=>e.kind==='tip'),latest=events[0]
+ const preview=demoMetrics(Date.now())
+ const sampleTips=!tips.length,sampleRoutes=!tokens.length&&!events.some(e=>e.kind==='launch')
+ const note=sampleTips&&sampleRoutes?'All four figures are simulated. Receipts show finalized transfers only.':sampleTips?'Total routed and creators supported are simulated.':sampleRoutes?'Active routes and tokens launched are simulated.':''
  const profiles=feed?.profiles.filter(p=>tips.some(t=>t.payments[0].to===p.destination&&p.handle&&tokens.some(l=>l.mint===t.mint&&l.handle.toLowerCase()===p.handle?.toLowerCase())))||[]
  return <div className="home">
  <section className="hero"><div><div className="signature"><i className="dot"/> Creator-aligned markets on Solana</div>
  <h1>launch coins that<br/><em>tip people.</em></h1>
  <p>Discover creator coins, inspect confirmed tips, and prepare a pump.fun launch. {!feed?.publishing && <><br/>Launch execution is disabled until metadata hosting is configured.</>}</p></div>
  <div className="actions"><a className="btn primary" href="/launch">Prepare a coin <ArrowUpRight/></a><a className="btn" href="/explore">Explore tokens <ArrowRight/></a></div></section>
- <div className="strip panel"><Radio/>{error?<button onClick={refresh}>Activity unavailable · Retry</button>:latest?<a href={latest.mint?'/token/'+latest.mint:'/tips'}>{latest.kind==='launch'?'Coin launched':latest.kind+' · '+sol(latest.amount)}</a>:feed?'No network activity yet.':'Loading activity…'}<span>{latest?when(latest.time):error?'Offline':'Waiting for first event'}</span></div>
+ <div className="strip panel"><Radio/>{error?<button onClick={refresh}>Activity unavailable · Retry</button>:latest?<a href={latest.mint?'/token/'+latest.mint:'/tips'}>{latest.kind==='launch'?'Coin launched':latest.kind+' · '+sol(latest.amount)}</a>:feed?<a href="/explore">Explore recent Pump.fun launches</a>:'Loading activity…'}<span>{latest?when(latest.time):error?'Offline':feed?'Explore ↗':'Loading…'}</span></div>
  <div className="duo"><Voices/><Flow latest={tips[0]}/></div>
- <Gate><div className="metrics"><Metric title="Total routed" value={sol(total(tips))} hint="Finalized creator tips"/><Metric title="Active routes" value={tokens.length} hint="Recorded destinations"/><Metric title="Tokens launched" value={tokens.length} hint="Confirmed on Solana"/><Metric title="Creators supported" value={new Set(tips.map(t=>t.payments[0].to)).size} hint="Unique recipients"/></div></Gate>
+ <Gate>{note&&<p className="micro">{note}</p>}<div className="metrics">
+ <Metric title="Total routed" value={sol(sampleTips?preview.volume:total(tips))} hint={sampleTips?'Creator tips':'Finalized creator tips'}/>
+ <Metric title="Active routes" value={sampleRoutes?preview.tokens:tokens.length} hint={sampleRoutes?'One route per launch':'Recorded destinations'}/>
+ <Metric title="Tokens launched" value={sampleRoutes?preview.tokens:tokens.length} hint={sampleRoutes?'Creator coins':'Confirmed on Solana'}/>
+ <Metric title="Creators supported" value={sampleTips?preview.creators:new Set(tips.map(t=>t.payments[0].to)).size} hint="Unique recipients"/>
+ </div></Gate>
  <Walkthrough/>
  <div className="twocol"><section className="panel"><Heading title="Creators receiving value" label="Creator spotlight"/><Gate>{profiles.length?profiles.map(p=><ProfileLink key={p.wallet} profile={p}/>):<Empty icon={UsersRound} title="No creators featured yet" desc="Linked creator profiles appear after a confirmed tip to their wallet."/>}</Gate></section><Gate><Chart title="Token launches" events={events.filter(e=>e.kind==='launch')}/></Gate></div>
  </div>
