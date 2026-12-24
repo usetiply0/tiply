@@ -1,3 +1,4 @@
+import {demoMetrics} from './demoMetrics'
 import {useState} from 'react'
 import {LayoutGrid,List,Search,Plus,ArrowUpRight,ChevronRight,UserRound,Send,ChevronDown} from 'lucide-react'
 import {compact,sol,type Profile,type Entry,type Launch} from './model'
@@ -33,20 +34,30 @@ export function LocalMarkets(){
  <div className="find"><label className="searchfield"><Search/><input type="search" aria-label="Find tokens and creators" placeholder="Search creators, tokens or X accounts" value={q} onChange={e=>setQ(e.target.value)}/></label></div>
  <Results tab={tab} range={range} list={list} q={q}/></section></>
 }
-export function Chart({events,title,metric='count'}:{events:Entry[];title:string;metric?:'count'|'amount'|'people'}){
+export function Chart({events,title,metric='count',demo}:{demo?:{day:string;n:number}[];events:Entry[];title:string;metric?:'count'|'amount'|'people'}){
  const buckets=new Map<string,Entry[]>()
  for(const e of events){const day=new Date(e.time).toISOString().slice(0,10);buckets.set(day,[...(buckets.get(day)||[]),e])}
- const data=Array.from(buckets).sort(([a],[b])=>a.localeCompare(b)).map(([day,rows])=>({day,n:metric==='count'?rows.length:metric==='amount'?total(rows):new Set(rows.map(e=>e.payments[0].to)).size}))
+ const data=demo??Array.from(buckets).sort(([a],[b])=>a.localeCompare(b)).map(([day,rows])=>({day,n:metric==='count'?rows.length:metric==='amount'?total(rows):new Set(rows.map(e=>e.payments[0].to)).size}))
  const peak=Math.max(1,...data.map(d=>d.n))
- return <section className="panel chart"><Heading title={title} label="Analytics"><span className="tag">{data.length?'UTC days':'No data'}</span></Heading>
+ return <section className="panel chart"><Heading title={title} label={demo?"Analytics · Demo":"Analytics"}><span className="tag">{data.length?'UTC days':'No data'}</span></Heading>
  <div className="plot gridbg">{!data.length?<div><b>No events in this period</b><p>Finalized activity will populate this chart.</p></div>:data.map(({day,n})=><div className="bar" key={day} title={day}><small>{metric==='amount'?sol(n):n}</small><span style={{height:(n/peak*65)+'%'}}/><small>{day.slice(5)}</small></div>)}</div></section>
 }
+function displayMetrics(events:Entry[],range='All'){
+ const demo=demoMetrics(Date.now(),range)
+ return {demo,useTips:!events.some(e=>e.kind==='tip'),useRewards:!events.some(e=>e.kind==='collect'),useTokens:!events.some(e=>e.kind==='launch')}
+}
+const label=(name:string,simulated:boolean)=>simulated?name+' · Demo':name
 export function Analytics(){
  const {feed}=useApp(),[range,set]=useState('7D')
  const all=feed?.events.filter(e=>e.time>=cutoff(range))||[],tips=all.filter(e=>e.kind==='tip'),launches=all.filter(e=>e.kind==='launch'),collections=all.filter(e=>e.kind==='collect')
+ const {demo,useTips,useRewards,useTokens}=displayMetrics(feed?.events||[],range)
  return <><PageHead title="Analytics" desc="Track confirmed launches and creator payouts."><Switch active={range} select={set} label="Period"/></PageHead>
- <Gate><div className="metrics"><Metric title="Rewards collected" value={sol(total(collections))} hint="Across launch wallets"/><Metric title="Tip volume" value={sol(total(tips))} hint="Finalized transfers"/><Metric title="Creators reached" value={new Set(tips.map(e=>e.payments[0].to)).size} hint="Distinct recipients"/><Metric title="Token activity" value={launches.length} hint="New launches"/></div>
- <div className="twocol"><Chart events={tips} metric="amount" title="SOL routed over time"/><Chart events={launches} title="Token launches"/><Chart events={tips} metric="people" title="Creators reached"/><Chart events={launches} title="New routes"/></div></Gate></>
+ <Gate><div className="metrics">
+ <Metric title={label('Rewards collected',useRewards)} value={sol(useRewards?demo.rewards:total(collections))} hint={useRewards?'Simulated rewards':'Across launch wallets'}/>
+ <Metric title={label('Tip volume',useTips)} value={sol(useTips?demo.volume:total(tips))} hint={useTips?'Simulated volume':'Finalized transfers'}/>
+ <Metric title={label('Creators reached',useTips)} value={useTips?demo.creators:new Set(tips.map(e=>e.payments[0].to)).size} hint="Distinct recipients"/>
+ <Metric title={label('Token activity',useTokens)} value={useTokens?demo.tokens:launches.length} hint="New launches"/></div>
+ <div className="twocol"><Chart demo={useTips?demo.routed:undefined} events={tips} metric="amount" title="SOL routed over time"/><Chart demo={useTokens?demo.activity:undefined} events={launches} title="Token launches"/><Chart events={tips} metric="people" title="Creators reached"/><Chart events={launches} title="New routes"/></div></Gate></>
 }
 function TipList({tips}:{tips:Entry[]}){
  const [e,select]=useState<Entry>(),{feed}=useApp()
@@ -56,7 +67,12 @@ function TipList({tips}:{tips:Entry[]}){
 }
 export function Tips(){
  const {feed}=useApp(),tips=feed?.events.filter(e=>e.kind==='tip')||[]
- return <><PageHead title="Tips" desc="Follow SOL transfers from launch wallets to creator destinations."/><Gate><div className="metrics"><Metric title="Total routed" value={sol(total(tips))}/><Metric title="Tips today" value={tips.filter(t=>t.time>=new Date().setHours(0,0,0,0)).length}/><Metric title="Creators reached" value={new Set(tips.map(e=>e.payments[0].to)).size}/><Metric title="Average tip" value={tips.length?sol(Math.round(total(tips)/tips.length)):'—'}/></div><TipList tips={tips}/></Gate></>
+ const {demo,useTips}=displayMetrics(feed?.events||[])
+ return <><PageHead title="Tips" desc="Follow SOL transfers from launch wallets to creator destinations."/><Gate><div className="metrics">
+ <Metric title={label('Total routed',useTips)} value={sol(useTips?demo.volume:total(tips))}/>
+ <Metric title={label('Tips today',useTips)} value={useTips?demo.today:tips.filter(t=>t.time>=new Date().setHours(0,0,0,0)).length}/>
+ <Metric title={label('Creators reached',useTips)} value={useTips?demo.creators:new Set(tips.map(e=>e.payments[0].to)).size}/>
+ <Metric title={label('Average tip',useTips)} value={useTips?sol(demo.average):tips.length?sol(Math.round(total(tips)/tips.length)):'—'}/></div><TipList tips={tips}/></Gate></>
 }
 function RouteInfo({token:t}:{token:Launch}){
  const {feed,wallet}=useApp(),profile=feed?.profiles.find(p=>p.handle?.toLowerCase()===t.handle.toLowerCase())
